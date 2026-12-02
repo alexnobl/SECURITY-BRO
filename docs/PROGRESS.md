@@ -3,7 +3,6 @@
 ## Current Position
 
 - Phase: 1 — Project Planning and Foundation
-- Step: 4 — Initial Project Structure
 
 ## Completed
 
@@ -40,3 +39,12 @@
 
 - Main branch: main
 - Initial commit: Pending
+
+## Phase - 1
+### CICIoT2023 Dataset Validation
+- Downloaded and extracted the CSV archive.
+- Verified 309 extracted CSV files.
+- Confirmed all 309 files share the same 39-column header.
+- Inspected representative benign and attack records using Spark.
+- Established a provisional folder-based attack_type and binary label strategy.
+- Row-level validation deferred to the ETL phase.
