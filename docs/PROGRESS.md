@@ -31,6 +31,36 @@
 - Generated Gold attack category analytics
 - Completed ETL integration validation
 
+## Phase 3 — Step 3: Performance Optimization
+
+### Silver Parquet Compaction
+
+Compacted the Silver dataset while preserving its `attack_type` partitioning.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Parquet files | 106 | 34 |
+| Storage size | 781 MB | 777 MB |
+| Records | 46,776,700 | 46,776,700 |
+| Attack categories | 34 | 34 |
+
+Validation confirmed that all records and attack categories were preserved.
+
+The Parquet file count decreased by approximately 68%. Storage usage decreased by approximately 4 MB. Execution-time improvement has not yet been benchmarked.
+
+### Spark Temporary Storage
+
+Configured `spark.local.dir` to use a disk-backed directory instead of the WSL `/tmp` tmpfs.
+
+The directory is configurable through `SECURITYBRO_SPARK_LOCAL_DIR`, with `.spark-tmp` as the default.
+
+### Outcome
+
+- Silver compaction completed successfully.
+- Original Silver dataset retained unchanged.
+- Compacted dataset created at `data/silver/ciciot2023_compacted`.
+- Record-count and category-count validation passed.
+
 ## Dataset Information
 
 - Dataset: CICIoT2023
