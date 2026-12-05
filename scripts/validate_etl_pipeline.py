@@ -1,16 +1,15 @@
 
 from securitybro.spark.session import create_spark_session
+from securitybro.config import settings
 
 
 def main():
     spark = create_spark_session("SECURITYBRO-ETL-Integration-Test")
 
     try:
-        bronze = spark.read.parquet("data/bronze/ciciot2023")
-        silver = spark.read.parquet("data/silver/ciciot2023")
-        gold = spark.read.parquet(
-            "data/gold/ciciot2023/attack_summary"
-        )
+        bronze = spark.read.parquet(str(settings.BRONZE_DIR))
+        silver = spark.read.parquet(str(settings.SILVER_DIR))
+        gold = spark.read.parquet(str(settings.GOLD_ATTACK_SUMMARY_DIR))
 
         expected_records = 46_776_700
         expected_categories = 34

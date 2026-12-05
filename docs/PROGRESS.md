@@ -2,9 +2,13 @@
 
 ## Current Position
 
-- Current Phase: 2 — Data Ingestion & ETL
-- Phase 2 Status: Technical implementation completed
-- Next Phase: 3 — Pipeline Engineering & Optimization
+- Current Phase: 3 — Pipeline Engineering & Optimization
+- Current Step: Step 4/6 — Configurable Pipeline
+- Phase 1: Completed
+- Phase 2: Completed
+- Phase 3, Step 3: Completed and merged into `main`
+- Phase 3, Step 4: Implementation and verification completed; Git commit and PR pending
+- Next Step: 5/6 — Logging and Error Handling
 
 ## Completed
 
@@ -31,9 +35,25 @@
 - Generated Gold attack category analytics
 - Completed ETL integration validation
 
-## Phase 3 — Step 3: Performance Optimization
+### Phase 3 — Pipeline Engineering & Optimization
 
-### Silver Parquet Compaction
+#### Step 1 — Spark Execution Analysis
+
+- Inspected Spark runtime configuration.
+- Examined physical execution plans using `explain()`.
+- Identified aggregation, shuffle and exchange operations.
+- Analyzed the global aggregation window in Gold analytics.
+
+#### Step 2 — Partitioning Strategy
+
+- Examined Silver partitioning by `attack_type`.
+- Analyzed Parquet file counts and sizes.
+- Identified 34 attack categories and their data distribution.
+- Identified significant class imbalance across categories.
+
+#### Step 3 — Performance Optimization
+
+**Silver Parquet Compaction**
 
 Compacted the Silver dataset while preserving its `attack_type` partitioning.
 
@@ -44,22 +64,69 @@ Compacted the Silver dataset while preserving its `attack_type` partitioning.
 | Records | 46,776,700 | 46,776,700 |
 | Attack categories | 34 | 34 |
 
-Validation confirmed that all records and attack categories were preserved.
+- Reduced Parquet file count by approximately 68%.
+- Preserved all records and attack categories.
+- Reduced storage usage by approximately 4 MB.
+- Created a separate compacted dataset without modifying the original Silver dataset.
+- Execution-time improvement has not yet been benchmarked.
 
-The Parquet file count decreased by approximately 68%. Storage usage decreased by approximately 4 MB. Execution-time improvement has not yet been benchmarked.
+**Spark Temporary Storage**
 
-### Spark Temporary Storage
+- Configured `spark.local.dir` to use disk-backed storage instead of the WSL `/tmp` tmpfs.
+- Made the temporary directory configurable through `SECURITYBRO_SPARK_LOCAL_DIR`.
+- Used `.spark-tmp` as the default directory.
 
-Configured `spark.local.dir` to use a disk-backed directory instead of the WSL `/tmp` tmpfs.
+**Outcome**
 
-The directory is configurable through `SECURITYBRO_SPARK_LOCAL_DIR`, with `.spark-tmp` as the default.
-
-### Outcome
-
-- Silver compaction completed successfully.
-- Original Silver dataset retained unchanged.
-- Compacted dataset created at `data/silver/ciciot2023_compacted`.
+- Compaction completed successfully.
 - Record-count and category-count validation passed.
+- Changes committed and pushed.
+- Pull Request merged into `main`.
+
+#### Step 4 — Configurable Pipeline
+
+**Centralized Configuration**
+
+Created `src/securitybro/config.py` to centralize:
+
+- Project data directory.
+- Bronze, Silver and Gold dataset paths.
+- Compacted Silver output path.
+- Spark temporary storage directory.
+- Spark driver memory.
+- Spark default parallelism.
+- Spark shuffle partition count.
+
+**Environment Variable Overrides**
+
+Implemented environment-based configuration:
+
+| Environment variable | Default |
+|---|---|
+| `SECURITYBRO_DATA_DIR` | `data` |
+| `SECURITYBRO_SPARK_LOCAL_DIR` | `.spark-tmp` |
+| `SECURITYBRO_SPARK_DRIVER_MEMORY` | `2g` |
+| `SECURITYBRO_SPARK_PARALLELISM` | `4` |
+| `SECURITYBRO_SPARK_SHUFFLE_PARTITIONS` | `8` |
+
+**Pipeline Integration**
+
+- Integrated centralized paths into Bronze ingestion and validation.
+- Integrated centralized paths into Silver transformations.
+- Integrated centralized paths into Gold analytics.
+- Updated Silver compaction to use centralized paths.
+- Updated ETL integration validation.
+- Reused the centralized Spark session factory in schema inspection.
+
+**Verification**
+
+- Python compilation check passed.
+- Configuration path resolution passed.
+- Environment variable override test passed (parallelism: 6, shuffle partitions: 12).
+- Shared Spark session verification passed.
+- Remaining Spark configuration references are intentional application or verification references.
+
+**Status:** Implementation and verification completed. Documentation update, commit and PR pending.
 
 ## Dataset Information
 
@@ -105,7 +172,10 @@ Aggregated Parquet
 - Bronze dataset: approximately 1.1 GB
 - Bronze Parquet files: 190
 - Bronze partitions: 34
-- Silver dataset: Generated successfully
+- Original Silver dataset: approximately 781 MB
+- Original Silver Parquet files: 106
+- Compacted Silver dataset: approximately 777 MB
+- Compacted Silver Parquet files: 34
 - Gold analytics: Generated successfully
 
 ## Validation Results
@@ -116,6 +186,12 @@ Aggregated Parquet
 - Gold category aggregation: Passed
 - Gold percentage calculation: Passed
 - ETL integration validation: Passed
+- Silver compaction record-count validation: Passed
+- Silver compaction category validation: Passed
+- Configuration path resolution: Passed
+- Environment variable override: Passed
+- Shared Spark session verification: Passed
+- Python compilation check: Passed
 
 ## Environment
 
@@ -130,17 +206,45 @@ Aggregated Parquet
 
 - Main branch: `main`
 - Remote repository: https://github.com/alexnobl/SECURITY-BRO.git
-- Latest existing commit: `6364bd5`
-- Local branch: 1 commit ahead of origin/main
-- Phase 2 changes: Pending final review and commit
+- Latest confirmed feature commit: `cfb512f` — `perf(etl): compact silver parquet files`
+- Compaction feature branch: `perf/silver-file-compaction` — merged into `main`
+- Current working branch: `feat/pipeline-configuration`
+- Phase 3 Step 4 changes: Pending documentation update, commit and PR
 
 ## In Progress
 
-- Final Phase 2 documentation updates
-- Git changes review and commit
+- Finalize Phase 3 Step 4 documentation.
+- Commit and merge centralized pipeline configuration.
 
 ## Pending
 
 ### Phase 3 — Pipeline Engineering & Optimization
 
-- Pipeline modularization and orches
+- [x] Spark execution analysis
+- [x] Partitioning strategy
+- [x] Performance optimization
+- [x] Configurable pipeline implementation and verification
+- [ ] Logging and error handling
+- [ ] Benchmarking and final documentation
+
+### Phase 4 — Machine Learning with Spark MLlib
+
+- Feature preparation and selection
+- Handling class imbalance
+- MLlib model development
+- Model training and evaluation
+- Model comparison and experimentation
+
+### Phase 5 — ML Integration, Reliability & Testing
+
+- ML pipeline integration
+- Reliability improvements
+- Automated testing
+- End-to-end validation
+
+### Phase 6 — Finalization & Presentation
+
+- Final architecture documentation
+- Performance and model evaluation reports
+- GitHub repository cleanup
+- Project demonstration and presentation

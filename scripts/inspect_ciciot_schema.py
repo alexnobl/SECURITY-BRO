@@ -1,17 +1,11 @@
 
-from pyspark.sql import SparkSession
+from securitybro.config import settings
+from securitybro.spark.session import create_spark_session
+
 
 DATA_DIR = "data/raw/ciciot2023/files/CSV"
 
-spark = (
-    SparkSession.builder
-    .master("local[2]")
-    .appName("SECURITYBRO-Schema-Exploration")
-    .config("spark.driver.memory", "2g")
-    .config("spark.driver.host", "127.0.0.1")
-    .config("spark.driver.bindAddress", "127.0.0.1")
-    .getOrCreate()
-)
+spark = create_spark_session("CICIoT2023-Schema-Inspection")
 
 spark.sparkContext.setLogLevel("ERROR")
 

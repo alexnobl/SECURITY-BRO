@@ -2,13 +2,14 @@
 from pyspark.sql import functions as F
 
 from securitybro.spark.session import create_spark_session
+from securitybro.config import settings
 
 
 def main():
     spark = create_spark_session("SECURITYBRO-Bronze-Validation")
 
     try:
-        path = "data/bronze/ciciot2023"
+        path = str(settings.BRONZE_DIR)
         df = spark.read.parquet(path)
 
         print("=== BRONZE DATASET VALIDATION ===")

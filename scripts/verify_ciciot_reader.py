@@ -1,5 +1,6 @@
 from securitybro.spark.session import create_spark_session
 from securitybro.ingestion.ciciot2023 import read_ciciot2023
+from securitybro.config import settings
 
 
 DATA_ROOT = "data/raw/ciciot2023/files/CSV"
