@@ -3,12 +3,12 @@
 ## Current Position
 
 - Current Phase: 3 — Pipeline Engineering & Optimization
-- Current Step: Step 4/6 — Configurable Pipeline
+- Current Step: Step 6/6 — Benchmarking and Documentation
 - Phase 1: Completed
 - Phase 2: Completed
-- Phase 3, Step 3: Completed and merged into `main`
-- Phase 3, Step 4: Implementation and verification completed; Git commit and PR pending
-- Next Step: 5/6 — Logging and Error Handling
+- Phase 3, Steps 1–5: Completed and merged into `main`
+- Phase 3, Step 6: Benchmark completed; final documentation, commit and PR pending
+- Next Phase: Phase 4 — Machine Learning with Spark MLlib
 
 ## Completed
 
@@ -43,6 +43,7 @@
 - Examined physical execution plans using `explain()`.
 - Identified aggregation, shuffle and exchange operations.
 - Analyzed the global aggregation window in Gold analytics.
+- Examined Spark partitioning and execution behavior.
 
 #### Step 2 — Partitioning Strategy
 
@@ -50,6 +51,7 @@
 - Analyzed Parquet file counts and sizes.
 - Identified 34 attack categories and their data distribution.
 - Identified significant class imbalance across categories.
+- Evaluated the existing Silver file layout.
 
 #### Step 3 — Performance Optimization
 
@@ -60,21 +62,21 @@ Compacted the Silver dataset while preserving its `attack_type` partitioning.
 | Metric | Before | After |
 |---|---:|---:|
 | Parquet files | 106 | 34 |
-| Storage size | 781 MB | 777 MB |
+| Storage size (`du -sh`) | 781M | 777M |
 | Records | 46,776,700 | 46,776,700 |
 | Attack categories | 34 | 34 |
 
 - Reduced Parquet file count by approximately 68%.
 - Preserved all records and attack categories.
-- Reduced storage usage by approximately 4 MB.
+- Reduced reported storage allocation by approximately 4 MB.
 - Created a separate compacted dataset without modifying the original Silver dataset.
-- Execution-time improvement has not yet been benchmarked.
 
 **Spark Temporary Storage**
 
 - Configured `spark.local.dir` to use disk-backed storage instead of the WSL `/tmp` tmpfs.
 - Made the temporary directory configurable through `SECURITYBRO_SPARK_LOCAL_DIR`.
 - Used `.spark-tmp` as the default directory.
+- Resolved the temporary storage capacity issue encountered during compaction.
 
 **Outcome**
 
@@ -124,9 +126,98 @@ Implemented environment-based configuration:
 - Configuration path resolution passed.
 - Environment variable override test passed (parallelism: 6, shuffle partitions: 12).
 - Shared Spark session verification passed.
-- Remaining Spark configuration references are intentional application or verification references.
+- Removed duplicate hardcoded dataset paths and Spark configuration from pipeline scripts.
 
-**Status:** Implementation and verification completed. Documentation update, commit and PR pending.
+**Status:** Implementation, verification and PR merge completed.
+
+#### Step 5 — Logging and Error Handling
+
+**Structured Logging**
+
+Created `src/securitybro/observability.py`.
+
+Implemented:
+
+- Centralized application logging using Python's built-in `logging` module.
+- Custom JSON log formatter.
+- UTC timestamps and log levels.
+- Pipeline lifecycle events.
+- Pipeline execution duration tracking.
+- Exception logging with traceback information.
+- Exception propagation instead of silently hiding failures.
+
+**Pipeline Integration**
+
+Integrated logging into:
+
+- `scripts/run_bronze_ingestion.py`
+- `scripts/run_silver_transformations.py`
+- `scripts/run_gold_analytics.py`
+
+Used a reusable `pipeline_run()` context manager to track pipeline execution.
+
+Preserved Spark session cleanup using `finally` blocks and `spark.stop()`.
+
+**Verification**
+
+- Python compilation check passed.
+- Standalone structured logging test passed.
+- Pipeline start event logged successfully.
+- Pipeline completion event logged successfully.
+- Execution duration recorded successfully.
+
+**Git**
+
+- Commit: `059fdc6` — `feat(observability): add structured pipeline logging`
+- Changes pushed to GitHub.
+- Pull Request merged into `main`.
+
+#### Step 6 — Benchmarking and Documentation
+
+**Silver Benchmarking**
+
+Created `scripts/benchmark_silver.py` to compare the original and compacted Silver datasets using the same Spark workload.
+
+Benchmark operation:
+
+1. Read the Parquet dataset.
+2. Group records by `attack_type`.
+3. Count records per category.
+4. Collect aggregation results.
+5. Measure execution time.
+6. Compare category counts between datasets.
+
+**Benchmark Results**
+
+| Metric | Original Silver | Compacted Silver |
+|---|---:|---:|
+| Parquet files | 106 | 34 |
+| Parquet file size | 773.48 MB | 770.07 MB |
+| Records | 46,776,700 | 46,776,700 |
+| Categories | 34 | 34 |
+| Execution time | 7.92 seconds | 1.77 seconds |
+
+**Performance Analysis**
+
+- Parquet file count reduced by approximately 68%.
+- Execution time decreased by 6.15 seconds.
+- Observed execution-time reduction: approximately 77.7%.
+- Compacted dataset completed the benchmark workload approximately 4.47 times faster.
+- Both datasets returned identical category counts and total records.
+
+**Validation**
+
+- Original Silver record count: 46,776,700.
+- Compacted Silver record count: 46,776,700.
+- Original attack categories: 34.
+- Compacted attack categories: 34.
+- Category-level record comparison: Passed.
+
+**Benchmark Note**
+
+These measurements represent a single benchmark run. Execution times can vary due to filesystem caching, Spark execution conditions and workload characteristics. The observed improvement should not be treated as a guaranteed performance gain for every workload.
+
+**Status:** Benchmark implementation and execution completed. Final documentation update, commit and PR pending.
 
 ## Dataset Information
 
@@ -147,21 +238,21 @@ Implemented environment-based configuration:
 
 ```text
 CICIoT2023 CSV
-      |
-      v
+       |
+       v
 Spark Ingestion
-      |
-      v
+       |
+       v
 Bronze Layer
 Raw features + ingestion metadata
 Partitioned Parquet
-      |
-      v
+       |
+       v
 Silver Layer
 Numeric feature transformations
 Partitioned Parquet
-      |
-      v
+       |
+       v
 Gold Layer
 Attack category summary
 Aggregated Parquet
@@ -172,9 +263,9 @@ Aggregated Parquet
 - Bronze dataset: approximately 1.1 GB
 - Bronze Parquet files: 190
 - Bronze partitions: 34
-- Original Silver dataset: approximately 781 MB
+- Original Silver dataset: approximately 781M (`du -sh`)
 - Original Silver Parquet files: 106
-- Compacted Silver dataset: approximately 777 MB
+- Compacted Silver dataset: approximately 777M (`du -sh`)
 - Compacted Silver Parquet files: 34
 - Gold analytics: Generated successfully
 
@@ -192,6 +283,9 @@ Aggregated Parquet
 - Environment variable override: Passed
 - Shared Spark session verification: Passed
 - Python compilation check: Passed
+- Structured logging verification: Passed
+- Silver benchmark record validation: Passed
+- Silver benchmark category validation: Passed
 
 ## Environment
 
@@ -206,15 +300,30 @@ Aggregated Parquet
 
 - Main branch: `main`
 - Remote repository: https://github.com/alexnobl/SECURITY-BRO.git
-- Latest confirmed feature commit: `cfb512f` — `perf(etl): compact silver parquet files`
-- Compaction feature branch: `perf/silver-file-compaction` — merged into `main`
-- Current working branch: `feat/pipeline-configuration`
-- Phase 3 Step 4 changes: Pending documentation update, commit and PR
+
+**Confirmed commits:**
+
+- `cfb512f` — `perf(etl): compact silver parquet files`
+- `5c9562d` — `feat(config): centralize pipeline configuration`
+- `059fdc6` — `feat(observability): add structured pipeline logging`
+
+**Merged feature branches:**
+
+- `perf/silver-file-compaction`
+- `feat/pipeline-configuration`
+
+**Current work:**
+
+- Phase 3 Step 6 benchmark implementation.
+- Benchmark results obtained.
+- Final documentation update and commit pending.
+- Benchmark PR and merge pending.
 
 ## In Progress
 
-- Finalize Phase 3 Step 4 documentation.
-- Commit and merge centralized pipeline configuration.
+- Finalize Phase 3 Step 6 documentation.
+- Commit and merge Silver benchmark results.
+- Close Phase 3.
 
 ## Pending
 
@@ -223,9 +332,10 @@ Aggregated Parquet
 - [x] Spark execution analysis
 - [x] Partitioning strategy
 - [x] Performance optimization
-- [x] Configurable pipeline implementation and verification
-- [ ] Logging and error handling
-- [ ] Benchmarking and final documentation
+- [x] Configurable pipeline
+- [x] Logging and error handling
+- [x] Silver benchmarking
+- [ ] Final documentation commit and PR merge
 
 ### Phase 4 — Machine Learning with Spark MLlib
 
