@@ -3,14 +3,15 @@ from pathlib import Path
 
 from securitybro.spark.session import create_spark_session
 from securitybro.transformations.gold import build_attack_summary
+from securitybro.config import settings
 
 
 def main():
     spark = create_spark_session("SECURITYBRO-Gold-Analytics")
 
     try:
-        silver_path = "data/silver/ciciot2023"
-        gold_path = Path("data/gold/ciciot2023/attack_summary")
+        silver_path = settings.SILVER_DIR
+        gold_path = settings.GOLD_ATTACK_SUMMARY_DIR
 
         if gold_path.exists():
             raise FileExistsError(

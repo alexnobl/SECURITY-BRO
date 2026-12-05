@@ -2,6 +2,7 @@
 from securitybro.spark.session import create_spark_session
 from securitybro.ingestion.ciciot2023 import read_ciciot2023
 from securitybro.storage.bronze import write_bronze
+from securitybro.config import settings
 
 
 def main():
@@ -9,7 +10,7 @@ def main():
 
     try:
         source = "data/raw/ciciot2023/files/CSV"
-        destination = "data/bronze/ciciot2023"
+        destination = str(settings.BRONZE_DIR)
 
         print("Reading CICIoT2023 dataset...")
 

@@ -3,14 +3,15 @@ from pathlib import Path
 
 from securitybro.spark.session import create_spark_session
 from securitybro.transformations.silver import transform_to_silver
+from securitybro.config import settings
 
 
 def main():
     spark = create_spark_session("SECURITYBRO-Silver-Transformations")
 
     try:
-        bronze_path = "data/bronze/ciciot2023"
-        silver_path = Path("data/silver/ciciot2023")
+        bronze_path = str(settings.BRONZE_DIR)
+        silver_path = settings.SILVER_DIR
 
         if silver_path.exists():
             raise FileExistsError(

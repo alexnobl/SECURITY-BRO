@@ -1,6 +1,7 @@
 
 import csv
 from pathlib import Path
+from securitybro.config import settings
 
 DATA_DIR = Path("data/raw/ciciot2023/files/CSV")
 EXPECTED_COLUMN_COUNT = 39

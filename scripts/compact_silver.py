@@ -1,13 +1,14 @@
 from pathlib import Path
 
 from securitybro.spark.session import create_spark_session
+from securitybro.config import settings
 
 
 def main():
     spark = create_spark_session("SECURITYBRO-Silver-Compaction")
 
-    source_path = Path("data/silver/ciciot2023")
-    output_path = Path("data/silver/ciciot2023_compacted")
+    source_path = settings.SILVER_DIR
+    output_path = settings.SILVER_COMPACTED_DIR
 
     try:
         if not source_path.exists():

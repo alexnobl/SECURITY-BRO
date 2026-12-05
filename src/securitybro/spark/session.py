@@ -1,8 +1,7 @@
 
-import os
-from pathlib import Path
-
 from pyspark.sql import SparkSession
+
+from securitybro.config import settings
 
 
 def create_spark_session(
@@ -11,25 +10,21 @@ def create_spark_session(
 ) -> SparkSession:
     """Create a reusable Spark session for SECURITYBRO."""
 
-    spark_local_dir = Path(
-        os.getenv("SECURITYBRO_SPARK_LOCAL_DIR", ".spark-tmp")
-    ).expanduser().resolve()
-
-    spark_local_dir.mkdir(parents=True, exist_ok=True)
+    settings.SPARK_LOCAL_DIR.mkdir(parents=True, exist_ok=True)
 
     spark = (
         SparkSession.builder
         .appName(app_name)
         .master(master)
-        .config("spark.driver.memory", "2g")
+        .config("spark.driver.memory", settings.SPARK_DRIVER_MEMORY)
         .config("spark.driver.host", "127.0.0.1")
         .config("spark.driver.bindAddress", "127.0.0.1")
-        .config("spark.default.parallelism", "4")
-        .config("spark.sql.shuffle.partitions", "8")
+        .config("spark.default.parallelism", str(settings.SPARK_DEFAULT_PARALLELISM))
+        .config("spark.sql.shuffle.partitions", str(settings.SPARK_SHUFFLE_PARTITIONS))
         .config("spark.sql.adaptive.enabled", "true")
         .config("spark.sql.adaptive.coalescePartitions.enabled", "true")
         .config("spark.hadoop.fs.defaultFS", "file:///")
-        .config("spark.local.dir", str(spark_local_dir))
+        .config("spark.local.dir", str(settings.SPARK_LOCAL_DIR))
         .getOrCreate()
     )
 

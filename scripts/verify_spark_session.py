@@ -1,5 +1,6 @@
 
 from securitybro.spark.session import create_spark_session
+from securitybro.config import settings
 
 
 def main():
