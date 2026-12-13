@@ -1,7 +1,6 @@
-
 # CICIoT2023 — Validated Schema
 
-## Dataset validation
+## 1. Dataset Validation
 
 | Check | Result |
 |---|---:|
@@ -11,51 +10,101 @@
 | Feature columns | 39 |
 | Benign and attack sample schemas | Identical |
 
-## Feature columns
+All inspected CSV files contain the same 39 source feature columns.
 
-All source CSVs contain these 39 columns:
+## 2. Feature Columns
 
-- Header_Length
-- Protocol Type
-- Time_To_Live
-- Rate
-- fin_flag_number, syn_flag_number, rst_flag_number
-- psh_flag_number, ack_flag_number, ece_flag_number, cwr_flag_number
-- ack_count, syn_count, fin_count, rst_count
-- HTTP, HTTPS, DNS, Telnet, SMTP, SSH, IRC
-- TCP, UDP, DHCP, ARP, ICMP, IGMP, IPv, LLC
-- Tot sum, Min, Max, AVG, Std, Tot size, IAT, Number, Variance
+The CICIoT2023 source CSV files contain the following 39 features:
 
-## Source data types
+| No. | Feature | No. | Feature |
+|---:|---|---:|---|
+| 1 | Header_Length | 21 | SSH |
+| 2 | Protocol Type | 22 | IRC |
+| 3 | Time_To_Live | 23 | TCP |
+| 4 | Rate | 24 | UDP |
+| 5 | fin_flag_number | 25 | DHCP |
+| 6 | syn_flag_number | 26 | ARP |
+| 7 | rst_flag_number | 27 | ICMP |
+| 8 | psh_flag_number | 28 | IGMP |
+| 9 | ack_flag_number | 29 | IPv |
+| 10 | ece_flag_number | 30 | LLC |
+| 11 | cwr_flag_number | 31 | Tot sum |
+| 12 | ack_count | 32 | Min |
+| 13 | syn_count | 33 | Max |
+| 14 | fin_count | 34 | AVG |
+| 15 | rst_count | 35 | Std |
+| 16 | HTTP | 36 | Tot size |
+| 17 | HTTPS | 37 | IAT |
+| 18 | DNS | 38 | Number |
+| 19 | Telnet | 39 | Variance |
+| 20 | SMTP | | |
 
-The initial Spark inspection used `inferSchema=False`.
-Therefore, all 39 columns were read as strings.
+## 3. Source Data Types
 
-During ETL, numeric columns will be explicitly cast and validated.
-`Protocol Type` will be treated as a categorical feature for modelling.
+The initial Spark schema inspection used `inferSchema=False`.
 
-## Label strategy
+Therefore:
+- All 39 source feature columns were initially read as strings.
+- Numeric conversion is performed during Silver transformations and ML dataset preparation.
+- The ML dataset preparation casts all 39 model input features to double.
+- Invalid values, including null, NaN and infinity, are normalized before model processing.
 
-Labels will be derived from the source directory:
+The current Spark MLlib model uses all 39 features as numerical inputs, including `Protocol Type`.
+
+## 4. Label Strategy
+
+Labels are derived from the source directory.
 
 | Source directory | attack_type | label |
 |---|---|---:|
 | Benign_Final | Benign | 0 |
 | Attack directory | Directory name | 1 |
 
-The original attack type will be retained for multiclass classification.
+The `attack_type` field retains the individual source attack category for analytics and category-level evaluation.
 
-Broader attack-category mappings will be defined only after verification
-against the dataset documentation.
+The current machine learning implementation performs binary classification:
 
-## Validation limitations
+- `0`: Benign
+- `1`: Attack
 
-The validation performed so far confirms header consistency only.
-It does not establish:
-- Row-level data validity
-- Missing or malformed values
-- Numeric conversion success
-- Duplicate records
-- Dataset completeness
+Multiclass attack classification is not currently implemented.
 
-These checks will be implemented during the ETL phase.
+## 5. Dataset Validation Results
+
+### Source Schema Validation
+
+- 309 CSV files inspected.
+- All 309 files have matching headers.
+- All files contain the same 39 feature columns.
+
+### Bronze Data Validation
+
+| Check | Result |
+|---|---:|
+| Total records | 46,776,700 |
+| Categories including benign | 34 |
+| Benign records | 1,098,191 |
+| Attack records | 45,678,509 |
+| Invalid labels | 0 |
+| Null source file values | 0 |
+| Null label values | 0 |
+
+### ETL Validation
+
+- Bronze, Silver and Gold ETL validation completed.
+- Record counts and category distributions were checked.
+- Silver transformations and Parquet outputs were validated.
+- Gold attack-category analytics were generated.
+- The original and compacted Silver datasets were checked for record and category count consistency.
+
+## 6. Validation Limitations
+
+The validation results establish source-header consistency and the documented ingestion and ETL checks.
+
+They do not establish:
+- Independent verification of every source record against the original PCAP traffic.
+- Absence of all semantically invalid or misleading feature values.
+- Generalization of the trained model to independent network environments.
+- Production readiness for real-time intrusion detection.
+
+Further independent dataset evaluation and broader data-quality testing remain potential improvements.
